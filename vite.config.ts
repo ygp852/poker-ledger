@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['app-icon.jpg', 'icon.svg'],
       manifest: {
         name: '老杨盈利榜 · 德州扑克战绩与水平评估',
         short_name: '老杨盈利榜',
@@ -18,15 +18,21 @@ export default defineConfig({
         lang: 'zh-CN',
         icons: [
           {
+            src: 'app-icon.jpg',
+            sizes: '1024x1024',
+            type: 'image/jpeg',
+            purpose: 'any maskable'
+          },
+          {
             src: 'icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable'
+            purpose: 'any'
           }
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}']
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,webmanifest}']
       }
     })
   ]

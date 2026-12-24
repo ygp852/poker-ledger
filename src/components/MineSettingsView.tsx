@@ -164,9 +164,23 @@ export function MineSettingsView({
   return (
     <>
       <header className="topbar">
-        <div>
-          <h1 className="topbar-title">老杨盈利榜</h1>
-          <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>行程管理 · 备份 · AI 助手</div>
+        <div className="inline-row" style={{ gap: 10 }}>
+          <img
+            src="/app-icon.jpg"
+            alt="老杨盈利榜图标"
+            width={42}
+            height={42}
+            style={{
+              borderRadius: 12,
+              objectFit: 'cover',
+              border: '1px solid rgba(20, 28, 25, 0.08)',
+              flexShrink: 0
+            }}
+          />
+          <div>
+            <h1 className="topbar-title" style={{ lineHeight: 1.15 }}>老杨盈利榜</h1>
+            <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>行程管理 · 备份 · AI 助手</div>
+          </div>
         </div>
         <button type="button" className="btn-soft" style={{ minHeight: 36 }} onClick={onOpenNewTrip}>
           <Plus size={15} strokeWidth={2.2} />
