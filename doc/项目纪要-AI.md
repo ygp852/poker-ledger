@@ -6,14 +6,17 @@
 
 - ✅ 已完成：
   - 第 1 步《解题方案书》及 16:9 现场投屏汇报材料（已汇报确认）。
-  - 第 2 步单一业务真源 `output/PRD详细版.md`（已通过零记忆双盲审 + 单轮复核 `Blocker = 0`）。
-  - 第 3 步 `output/设计方案.md`、`output/DESIGN.md`、`output/tokens.css` 及核心 2 页可交互原型 `output/prototypes/`。
-  - 第 4 步 `output/tests/TDD验收契约.md`（16 条高杀伤力验收行：2 冒烟 + 7 核心旅程 + 5 异常安全防错 + 2 视觉走查，含真跑验证剧本与 L1/L2 交付节奏）。
-- ▶️ 进行中：准备进入第 5 步 `/goal` 单条指令一口气开发与验收交付。
-- ⏸️ 待办：第 5 步 `/goal` 开发交付（先 L1 交预览再不停顿干完 L2 与上线前独立复核）。
-- ❓ 待确认：是否需要关联团队 GitHub 远端仓库。
+  - 第 2 步单一业务真源 `output/PRD详细版.md`（零记忆双盲审 + 复核 `Blocker = 0`）。
+  - 第 3 步 `output/设计方案.md`、`output/DESIGN.md`、`output/tokens.css` 及核心 2 页高保真原型。
+  - 第 4 步 `output/tests/TDD验收契约.md`（16 条验收行与真跑剧本）。
+  - 第 5 步全量生产代码、14 项自动化测试全绿、上线前独立复核（修复 4 项实锤 P1 真 Bug 并固化回归测试）、`output/tests/TDD验收结果.md` 及持久本地预览服务（`http://127.0.0.1:4173`，PID `939266`）。
+- ▶️ 进行中：等待用户在真实浏览器试用预览并核验界面观感；如需推送至 GitHub（`ygp852`）待用户提供新建仓库地址。
+- ⏸️ 待办：二期按真实使用频次评估是否补建卖股份（Staking）、牌桌小费与跨设备云同步。
+- ❓ 待确认：用户 GitHub `ygp852/poker-ledger` 远端仓库地址（当前本机 `gh` 登录账号非 `ygp852`，待用户网页建空仓后绑定推送）。
 
 ## 关键决策记录
+
+- 上线前独立复核与 4 项 P1 根治｜背景：零记忆只读子 Agent 复核源码抓出 4 处真实边界缺陷｜结论：① 全仓所有提交表单（记账、建行程、编辑记录、备份导入）统一增加同步 `useRef` 互斥锁防同帧双击写重；② `App.tsx` 同步 `resolveDefaultTripId` 保证结束/覆盖导入后记账默认挂载自动回落；③ `computeDataFingerprint` 补全 `bigBlind / handsPerHour / buyIn / cashOut / totalBuyIn / payout / currency / tripFxToCnySnapshot` 防复盘缓存漏失效；④ `LogDrawer` 单笔币种下拉显式支持自定义 3 位币种选项，并固化 4 个回归测试全绿｜来源：AI
 
 - TDD 验收契约定稿｜背景：承接 PRD 全部 F01–F04、RULE-01~09 与设计方案 §3 探针结论，在写代码前锁死验收闸门｜结论：产出 16 条真实可跑验收行（L1 覆盖 SMOKE-01~02、FLOW-01~05、DESIGN-01；L2 覆盖 FLOW-06~07、RISK-01~05、DESIGN-02），全部采用本机真实可跑的 `tsc + Vitest/jsdom/fake-indexeddb + vite build/preview + curl --noproxy` 验证剧本，不编造本机缺 `libasound.so.2` 跑不了的 Playwright 假脚本｜来源：AI
 
