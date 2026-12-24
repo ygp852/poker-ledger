@@ -8,11 +8,14 @@
   - 第 1 步《解题方案书》及 16:9 现场投屏汇报材料（已汇报确认）。
   - 第 2 步单一业务真源 `output/PRD详细版.md`（已通过零记忆双盲审 + 单轮复核 `Blocker = 0`）。
   - 第 3 步 `output/设计方案.md`、`output/DESIGN.md`、`output/tokens.css` 及核心 2 页可交互原型 `output/prototypes/`。
-- ▶️ 进行中：等待用户审阅设计方案与核心原型，确认后进入第 4 步 TDD。
-- ⏸️ 待办：第 4 步 TDD（`tdd-master`）→ 第 5 步 `/goal` 开发交付。
+  - 第 4 步 `output/tests/TDD验收契约.md`（16 条高杀伤力验收行：2 冒烟 + 7 核心旅程 + 5 异常安全防错 + 2 视觉走查，含真跑验证剧本与 L1/L2 交付节奏）。
+- ▶️ 进行中：准备进入第 5 步 `/goal` 单条指令一口气开发与验收交付。
+- ⏸️ 待办：第 5 步 `/goal` 开发交付（先 L1 交预览再不停顿干完 L2 与上线前独立复核）。
 - ❓ 待确认：是否需要关联团队 GitHub 远端仓库。
 
 ## 关键决策记录
+
+- TDD 验收契约定稿｜背景：承接 PRD 全部 F01–F04、RULE-01~09 与设计方案 §3 探针结论，在写代码前锁死验收闸门｜结论：产出 16 条真实可跑验收行（L1 覆盖 SMOKE-01~02、FLOW-01~05、DESIGN-01；L2 覆盖 FLOW-06~07、RISK-01~05、DESIGN-02），全部采用本机真实可跑的 `tsc + Vitest/jsdom/fake-indexeddb + vite build/preview + curl --noproxy` 验证剧本，不编造本机缺 `libasound.so.2` 跑不了的 Playwright 假脚本｜来源：AI
 
 - 视觉气质与首屏骨架｜背景：Design 阶段对齐首屏优先级与视觉方向｜结论：首页直达「当前行程深翡翠墨绿双账主卡」+ 底部 3 主 Tab（行程/水平/我的）+ 醒目悬浮「+ 记一笔」主按钮；锁定「浅色通透私人账本」（温润日光纸白画布 + 纯白浮层卡 + 深翡翠墨绿主卡唯一设计签名）｜来源：用户
 - 技术选型与 CORS 实测探针｜背景：验证纯前端离线直调国内 LLM 与本机验收工具链｜结论：采用 `Vite 8.4.6 + React 19.3.1 + TypeScript 7.1.2 + Dexie 4.4.7 + Zod 4.6.7 + openai 7.82.1 + vite-plugin-pwa 2.0.0 + lucide-react 1.96.0 + Vitest 5.1.2`；实测 DeepSeek、通义千问、Kimi 均放行浏览器 CORS（列入默认预设），智谱未放行不入预设；本机缺 `libasound.so.2` 无法运行无头 Chromium，明确下游 TDD 采用 `Vitest + jsdom + fake-indexeddb` 全量自动化测试 + `vite preview` 真机/真浏览器目视验收｜来源：AI
