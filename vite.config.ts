@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: '扑克行程账本 · Poker Ledger',
-        short_name: '扑克账本',
+        name: '老杨盈利榜 · 德州扑克战绩与水平评估',
+        short_name: '老杨盈利榜',
         description: '跨国线下德州扑克双账记录与四维综合水平评估（离线可用）',
         theme_color: '#0f3d33',
         background_color: '#f4f5f2',

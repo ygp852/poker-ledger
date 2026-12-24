@@ -171,7 +171,7 @@ export function App({ database = db, seedDemo = true, fetchImpl }: AppProps) {
 
   const handleExportJson = async () => {
     const json = buildBackupJson(trips, sessions, expenses, presets);
-    downloadTextFile(`poker-ledger-backup-${todayIsoDate()}.json`, json, 'application/json;charset=utf-8');
+    downloadTextFile(`老杨盈利榜-备份-${todayIsoDate()}.json`, json, 'application/json;charset=utf-8');
     await markBackupExported(database);
     await reloadAll();
     showToast('JSON 备份已导出（不含 API Key）');
@@ -179,7 +179,7 @@ export function App({ database = db, seedDemo = true, fetchImpl }: AppProps) {
 
   const handleExportCsv = () => {
     const csv = buildUnifiedCsv(trips, sessions, expenses);
-    downloadTextFile(`poker-ledger-明细-${todayIsoDate()}.csv`, csv, 'text/csv;charset=utf-8');
+    downloadTextFile(`老杨盈利榜-明细-${todayIsoDate()}.csv`, csv, 'text/csv;charset=utf-8');
     showToast('CSV 账单已导出（支持 Excel 中文打开）');
   };
 

@@ -164,7 +164,10 @@ export function MineSettingsView({
   return (
     <>
       <header className="topbar">
-        <h1 className="topbar-title">我的与设置</h1>
+        <div>
+          <h1 className="topbar-title">老杨盈利榜</h1>
+          <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>行程管理 · 备份 · AI 助手</div>
+        </div>
         <button type="button" className="btn-soft" style={{ minHeight: 36 }} onClick={onOpenNewTrip}>
           <Plus size={15} strokeWidth={2.2} />
           新建行程

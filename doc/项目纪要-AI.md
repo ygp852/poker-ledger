@@ -16,6 +16,8 @@
 
 ## 关键决策记录
 
+- 品牌定名与卡通头像候选｜背景：用户已建立 GitHub 仓库 `ygp852/poker-ledger`，要求正式改名为「老杨盈利榜」并基于本人照片生成卡通头像供挑选｜结论：软件名、PWA 标题与备份导出前缀统一更新为「老杨盈利榜」；生成 4 款风格迥异的卡通头像（3D 精英牌手 / 极简扁平商务 / 澳门黑金轻写实 / Q 版招财）存入 `output/avatars/` 供选定后设为桌面 App 图标与头像｜来源：用户
+
 - 上线前独立复核与 4 项 P1 根治｜背景：零记忆只读子 Agent 复核源码抓出 4 处真实边界缺陷｜结论：① 全仓所有提交表单（记账、建行程、编辑记录、备份导入）统一增加同步 `useRef` 互斥锁防同帧双击写重；② `App.tsx` 同步 `resolveDefaultTripId` 保证结束/覆盖导入后记账默认挂载自动回落；③ `computeDataFingerprint` 补全 `bigBlind / handsPerHour / buyIn / cashOut / totalBuyIn / payout / currency / tripFxToCnySnapshot` 防复盘缓存漏失效；④ `LogDrawer` 单笔币种下拉显式支持自定义 3 位币种选项，并固化 4 个回归测试全绿｜来源：AI
 
 - TDD 验收契约定稿｜背景：承接 PRD 全部 F01–F04、RULE-01~09 与设计方案 §3 探针结论，在写代码前锁死验收闸门｜结论：产出 16 条真实可跑验收行（L1 覆盖 SMOKE-01~02、FLOW-01~05、DESIGN-01；L2 覆盖 FLOW-06~07、RISK-01~05、DESIGN-02），全部采用本机真实可跑的 `tsc + Vitest/jsdom/fake-indexeddb + vite build/preview + curl --noproxy` 验证剧本，不编造本机缺 `libasound.so.2` 跑不了的 Playwright 假脚本｜来源：AI
