@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>原型 P03 · 水平与全局总账（抛弃式方向原型）</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #e7eae4;
+      display: flex;
+      justify-content: center;
+      min-height: 100%;
+      padding: 20px 12px 36px;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      background: var(--bg-canvas);
+      border-radius: 32px;
+      box-shadow: 0 24px 64px rgba(15, 35, 28, 0.16), 0 0 0 1px rgba(20, 28, 25, 0.08);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 820px;
+    }
+
+    @media (max-width: 460px) {
+      body { padding: 0; background: var(--bg-canvas); }
+      .phone-frame { border-radius: 0; box-shadow: none; }
+    }
+
+    .topbar {
+      padding: 18px 18px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .page-title {
+      font-size: 21px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    /* 原型演示开关：直观切换「观察期灰锁 vs 参考期解锁」 */
+    .stage-demo-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--bg-surface);
+      color: var(--accent);
+      border-radius: var(--r-pill);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+    .stage-demo-btn:active { transform: scale(0.96); }
+
+    .filter-row {
+      padding: 0 16px 12px;
+      display: flex;
+      gap: 8px;
+    }
+    .filter-pill {
+      border: 1px solid var(--line-subtle);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      border-radius: var(--r-pill);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: var(--accent-on);
+    }
+
+    .scroll-body {
+      flex: 1;
+      padding: 0 16px 104px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border-radius: var(--r-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .card-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* 总账与轻量 SVG 走势图 */
+    .summary-nums {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .s-block { display: flex; flex-direction: column; gap: 3px; }
+    .s-lbl { font-size: 12px; color: var(--ink-muted); }
+    .s-val { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; }
+    .s-val.pos { color: var(--profit); }
+
+    .chart-wrap {
+      background: var(--bg-canvas);
+      border-radius: var(--r-inner);
+      padding: 10px 10px 6px;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+    .lg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .lg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* 观察期 / 参考期门禁横条 */
+    .conf-banner {
+      border-radius: var(--r-inner);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .conf-banner.obs {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+    }
+    .conf-banner.ref {
+      background: var(--profit-soft);
+      border: 1px solid rgba(13, 122, 82, 0.24);
+      color: var(--profit);
+    }
+
+    /* 维度 1：统一有效时薪对比条 */
+    .bar-list { display: flex; flex-direction: column; gap: 10px; }
+    .bar-item { display: flex; flex-direction: column; gap: 5px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 13px; }
+    .bar-meta span { color: var(--ink-secondary); }
+    .bar-meta strong { color: var(--ink-primary); font-weight: 700; }
+    .bar-track {
+      height: 7px;
+      border-radius: 99px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--accent-solid);
+    }
+    .bar-fill.mtt { background: #c59536; }
+    .bar-fill.net { background: var(--profit); }
+
+    /* 维度 2：双轨独立表现（现金 vs 锦标赛） */
+    .dual-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .track-box {
+      background: var(--bg-canvas);
+      border-radius: var(--r-inner);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .track-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .track-name { font-size: 12.5px; font-weight: 700; color: var(--ink-secondary); }
+    .tier-badge {
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: var(--r-pill);
+    }
+    .tier-badge.locked { background: var(--bg-subtle); color: var(--ink-muted); }
+    .tier-badge.unlocked { background: var(--profit-soft); color: var(--profit); }
+
+    .track-big {
+      font-size: 22px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      color: var(--profit);
+    }
+    .track-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .expand-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+    }
+
+    .stake-table {
+      border-top: 1px solid var(--line-subtle);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stake-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .stake-row strong { color: var(--ink-primary); }
+
+    /* 维度 3：回撤与场次稳定性 */
+    .stab-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 13px;
+      border-bottom: 1px solid var(--line-subtle);
+    }
+    .stab-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .stab-row span { color: var(--ink-secondary); }
+    .stab-row strong { color: var(--ink-primary); font-weight: 650; }
+
+    /* AI 复盘卡片 */
+    .ai-box {
+      background: linear-gradient(180deg, #f7faf8 0%, #ffffff 100%);
+      border: 1px solid rgba(15, 76, 62, 0.16);
+      border-radius: var(--r-card);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ai-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+    .ai-refresh {
+      align-self: flex-start;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-surface);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* 底部悬浮导航 */
+    .bottom-dock {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line-subtle);
+      border-radius: 22px;
+      padding: 6px 8px;
+      box-shadow: var(--shadow-float);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .nav-tab.active { color: var(--accent); }
+    .cta-log {
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 16px;
+      border: none;
+      background: var(--accent-solid);
+      color: var(--accent-on);
+      font-size: 14.5px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      box-shadow: 0 4px 12px rgba(17, 88, 72, 0.28);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <header class="topbar">
+      <h1 class="page-title">综合水平</h1>
+      <button class="stage-demo-btn" id="stageToggleBtn">切换：观察期 ↔ 参考期</button>
+    </header>
+
+    <div class="filter-row">
+      <button class="filter-pill active">全部跨国 · CNY</button>
+      <button class="filter-pill">2026.12 澳门</button>
+      <button class="filter-pill">日常</button>
+    </div>
+
+    <main class="scroll-body">
+      <!-- 全局双口径汇总 + 轻量内联 SVG 曲线 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">累计总账（人民币折算）</span>
+          <span class="card-note tnum" id="sampleCountMeta">262h · 约 6,840 手</span>
+        </div>
+        <div class="summary-nums tnum">
+          <div class="s-block">
+            <span class="s-lbl">纯牌桌总盈利</span>
+            <span class="s-val pos" id="totTable">+¥186,400</span>
+          </div>
+          <div class="s-block">
+            <span class="s-lbl">扣差旅净盈利</span>
+            <span class="s-val" id="totNet">+¥149,850</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-legend">
+            <span class="lg-item"><span class="lg-dot" style="background: var(--accent-solid);"></span>纯牌桌曲线</span>
+            <span class="lg-item"><span class="lg-dot" style="background: #c59536;"></span>扣差旅净曲线</span>
+          </div>
+          <svg viewBox="0 0 340 105" width="100%" height="105" role="img" aria-label="累计盈亏双曲线">
+            <line x1="0" y1="25" x2="340" y2="25" stroke="rgba(20,28,25,0.06)" />
+            <line x1="0" y1="60" x2="340" y2="60" stroke="rgba(20,28,25,0.06)" />
+            <line x1="0" y1="92" x2="340" y2="92" stroke="rgba(20,28,25,0.12)" stroke-dasharray="3 3" />
+            <!-- 纯牌桌曲线 -->
+            <polyline fill="none" stroke="#115848" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"
+              points="4,88 38,80 72,85 110,64 148,70 186,48 228,53 268,30 304,24 336,14" />
+            <!-- 扣差旅净曲线 -->
+            <polyline fill="none" stroke="#c59536" stroke-width="2" stroke-dasharray="5 3" stroke-linecap="round" stroke-linejoin="round"
+              points="4,92 38,86 72,91 110,74 148,81 186,62 228,69 268,47 304,41 336,33" />
+          </svg>
+        </div>
+      </section>
+
+      <!-- 维度 4：样本置信度灯牌（置顶保护心态） -->
+      <div class="conf-banner obs" id="confBanner">
+        <svg width="16" height="16" style="flex-shrink:0;margin-top:2px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        <span id="confText"><strong>观察期（样本尚浅）</strong>：当前现金约 1,850 手、锦标赛 14 场，受短期运气波动主导，已自动灰锁行业段位标签，暂仅作行程复盘参考。</span>
+      </div>
+
+      <!-- 维度 1：统一有效时薪 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">1. 统一有效时薪（跨制式共同标尺）</span>
+          <span class="card-note">CNY / 小时</span>
+        </div>
+        <div class="bar-list tnum">
+          <div class="bar-item">
+            <div class="bar-meta"><span>现金桌纯时薪（164h）</span><strong>+¥782 / h</strong></div>
+            <div class="bar-track"><div class="bar-fill" style="width: 86%"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-meta"><span>锦标赛纯时薪（98h）</span><strong>+¥593 / h</strong></div>
+            <div class="bar-track"><div class="bar-fill mtt" style="width: 65%"></div></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-meta"><span>综合扣差旅真实时薪（262h）</span><strong>+¥572 / h</strong></div>
+            <div class="bar-track"><div class="bar-fill net" style="width: 63%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 维度 2：双轨独立表现与参考段位 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">2. 双轨独立表现（不混算总分）</span>
+        </div>
+        <div class="dual-grid tnum">
+          <div class="track-box">
+            <div class="track-top">
+              <span class="track-name">现金桌</span>
+              <span class="tier-badge locked" id="cashTier">观察期灰锁</span>
+            </div>
+            <div class="track-big">+6.4 <span style="font-size:12px;font-weight:600">BB/100</span></div>
+            <div class="track-sub" id="cashCi">95% 区间 [-34.6, +47.4]<br />约 1,850 手</div>
+          </div>
+          <div class="track-box">
+            <div class="track-top">
+              <span class="track-name">锦标赛</span>
+              <span class="tier-badge locked" id="mttTier">观察期灰锁</span>
+            </div>
+            <div class="track-big">+24.6% <span style="font-size:12px;font-weight:600">ROI</span></div>
+            <div class="track-sub" id="mttMeta">进圈率 ITM 28.6%<br />14 场 · 均投 ¥6,850</div>
+          </div>
+        </div>
+        <button class="expand-btn" id="toggleStakesBtn">
+          <span>按「币种 + 大盲注」拆看现金级别</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="stake-table tnum" id="stakeTable">
+          <div class="stake-row"><span>HKD 50/100（约 3,420 手）</span><strong>+7.2 BB/100</strong></div>
+          <div class="stake-row"><span>PHP 100/200（约 1,180 手）</span><strong>+4.8 BB/100</strong></div>
+          <div class="stake-row"><span>KRW 1k/2k（约 620 手）</span><strong>+5.1 BB/100</strong></div>
+        </div>
+      </section>
+
+      <!-- 维度 3：分制式回撤与场次稳定性 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">3. 分制式回撤与场次稳定性</span>
+        </div>
+        <div class="tnum">
+          <div class="stab-row"><span>现金 · 盈利场次占比</span><strong>64.3%（18 / 28 场）</strong></div>
+          <div class="stab-row"><span>现金 · 最大金额 / 大盲回撤</span><strong>-¥21,400 / -214 BB</strong></div>
+          <div class="stab-row"><span>锦标赛 · 最大连续未进圈</span><strong>6 场</strong></div>
+          <div class="stab-row"><span>锦标赛 · 最大回撤 / 均投倍数</span><strong>-¥34,200（5.0 BI）</strong></div>
+          <div class="stab-row"><span>锦标赛 · 3 倍以上高额回报占比</span><strong>14.3%</strong></div>
+        </div>
+      </section>
+
+      <!-- 可选 AI 复盘简报 -->
+      <section class="ai-box">
+        <div class="card-head">
+          <span class="card-title">AI 复盘诊断（可选增强）</span>
+          <span class="card-note">12-24 15:40 生成</span>
+        </div>
+        <p class="ai-text">
+          当前澳门与济州累计现金纯时薪（¥782/h）高出锦标赛 32%，且回撤控制更稳；差旅成本占纯牌桌盈利 19.6%，机酒开支健康。但锦标赛样本量尚浅，单次深跑拉高了 ROI，建议继续按当前节奏积累至 30 场后再评估双线时间配比。
+        </p>
+        <button class="ai-refresh">重新生成简报</button>
+      </section>
+    </main>
+
+    <!-- Bottom Floating Dock -->
+    <nav class="bottom-dock" aria-label="主导航">
+      <a class="nav-tab" href="./proto-trip-home.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>行程</span>
+      </a>
+      <a class="nav-tab active" href="./proto-skill-dashboard.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>水平</span>
+      </a>
+      <button class="nav-tab">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+        <span>我的</span>
+      </button>
+      <a class="cta-log" href="./proto-trip-home.html">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        <span>记一笔</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    let isRefStage = false;
+    document.getElementById('stageToggleBtn').addEventListener('click', () => {
+      isRefStage = !isRefStage;
+      const banner = document.getElementById('confBanner');
+      const confText = document.getElementById('confText');
+      const cashTier = document.getElementById('cashTier');
+      const mttTier = document.getElementById('mttTier');
+      if (isRefStage) {
+        banner.className = 'conf-banner ref';
+        confText.innerHTML = '<strong>参考期（趋势初显）</strong>：现金已达 6,840 手、锦标赛 38 场，已解锁行业参考分档；仍建议结合 95% 置信区间理性判断。';
+        cashTier.className = 'tier-badge unlocked';
+        cashTier.textContent = '强劲 [5, 7)';
+        mttTier.className = 'tier-badge unlocked';
+        mttTier.textContent = '优秀 [20%, 30%)';
+        document.getElementById('cashCi').innerHTML = '95% 区间 [-14.9, +27.7]<br />约 6,840 手';
+        document.getElementById('mttMeta').innerHTML = '进圈率 ITM 26.3%<br />38 场 · 均投 ¥6,850';
+      } else {
+        banner.className = 'conf-banner obs';
+        confText.innerHTML = '<strong>观察期（样本尚浅）</strong>：当前现金约 1,850 手、锦标赛 14 场，受短期运气波动主导，已自动灰锁行业段位标签，暂仅作行程复盘参考。';
+        cashTier.className = 'tier-badge locked';
+        cashTier.textContent = '观察期灰锁';
+        mttTier.className = 'tier-badge locked';
+        mttTier.textContent = '观察期灰锁';
+        document.getElementById('cashCi').innerHTML = '95% 区间 [-34.6, +47.4]<br />约 1,850 手';
+        document.getElementById('mttMeta').innerHTML = '进圈率 ITM 28.6%<br />14 场 · 均投 ¥6,850';
+      }
+    });
+
+    document.getElementById('toggleStakesBtn').addEventListener('click', () => {
+      document.getElementById('stakeTable').classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

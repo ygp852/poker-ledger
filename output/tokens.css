@@ -1,0 +1,92 @@
+/* poker-ledger 单源设计 Token（唯一代码级真源） */
+:root {
+  /* 1. 浅色通透私人账本画布与景深（浅画布 < 纯白浮层卡 < 浮层抽屉） */
+  --bg-canvas: #f4f5f2;
+  --bg-surface: #ffffff;
+  --bg-subtle: #ebeee9;
+  --bg-pressed: #e3e7e0;
+
+  /* 2. 唯一设计签名：深翡翠墨绿绒布主卡 */
+  --felt-start: #0f3d33;
+  --felt-end: #164f42;
+  --felt-border: rgba(216, 184, 118, 0.34);
+  --felt-ink: #f6f3eb;
+  --felt-ink-sub: rgba(246, 243, 235, 0.74);
+  --felt-gold: #e4c17a;
+  --felt-chip-bg: rgba(255, 255, 255, 0.11);
+
+  /* 3. 双轨强调色（WCAG AA >= 4.5:1） */
+  --accent: #0f4c3e;
+  --accent-solid: #115848;
+  --accent-hover: #0c4437;
+  --accent-soft: #e6f1ee;
+  --accent-on: #ffffff;
+
+  /* 4. 文本层级 */
+  --ink-primary: #141c19;
+  --ink-secondary: #4e5d57;
+  --ink-muted: #76857f;
+
+  /* 5. 财务语义色（盈深翠 / 亏沉稳砖红 / 观察期暖琥珀） */
+  --profit: #0d7a52;
+  --profit-soft: #e5f5ee;
+  --loss: #be3a2b;
+  --loss-soft: #fbece9;
+  --warn: #9a6108;
+  --warn-soft: #fcf4e3;
+  --warn-border: rgba(180, 121, 18, 0.28);
+
+  /* 6. 结构边框与柔和双层阴影（阴影管纵深，边框管结构） */
+  --line-subtle: rgba(20, 28, 25, 0.08);
+  --line-strong: rgba(20, 28, 25, 0.15);
+  --shadow-card: 0 1px 2px rgba(15, 35, 28, 0.04), 0 8px 24px rgba(15, 35, 28, 0.05);
+  --shadow-float: 0 4px 12px rgba(15, 35, 28, 0.08), 0 16px 36px rgba(15, 35, 28, 0.11);
+  --shadow-felt: 0 6px 18px rgba(15, 61, 51, 0.18), 0 18px 40px rgba(15, 61, 51, 0.14);
+
+  /* 7. 同心圆角（外圆角 = 内圆角 + 内距） */
+  --r-hero: 22px;
+  --r-card: 16px;
+  --r-inner: 10px;
+  --r-btn: 12px;
+  --r-pill: 999px;
+
+  /* 8. 间距与触控热区 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --touch-min: 44px;
+
+  /* 9. 国内无阻系统字体栈与光学排版 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+  /* 10. 动效曲线与时长 */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-fast: 140ms;
+  --dur-base: 210ms;
+}
+
+/* 阻断浏览器原生控件系统蓝渗出 */
+html {
+  accent-color: var(--accent-solid);
+  caret-color: var(--accent-solid);
+  color: var(--ink-primary);
+  background: var(--bg-canvas);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

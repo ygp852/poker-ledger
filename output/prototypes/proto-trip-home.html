@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>原型 P01/P02 · 行程主页与 10 秒记账（抛弃式方向原型）</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #e7eae4;
+      display: flex;
+      justify-content: center;
+      min-height: 100%;
+      padding: 20px 12px 36px;
+    }
+
+    /* 手机端居中画布（桌面端模拟真机窄屏，移动端满宽） */
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      background: var(--bg-canvas);
+      border-radius: 32px;
+      box-shadow: 0 24px 64px rgba(15, 35, 28, 0.16), 0 0 0 1px rgba(20, 28, 25, 0.08);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 820px;
+    }
+
+    @media (max-width: 460px) {
+      body { padding: 0; background: var(--bg-canvas); }
+      .phone-frame { border-radius: 0; box-shadow: none; min-height: 100%; }
+    }
+
+    /* 顶栏：最多 2 个操作（行程切换 + 新建行程） */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 18px 10px;
+      gap: 10px;
+    }
+
+    .trip-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--r-pill);
+      padding: 8px 14px 8px 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 35, 28, 0.04);
+      transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    }
+    .trip-picker:active { transform: scale(0.97); background: var(--bg-subtle); }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--profit);
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--line-subtle);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    }
+    .icon-btn:active { transform: scale(0.95); background: var(--bg-subtle); }
+
+    /* 示例提示条（轻提醒，可一键关闭） */
+    .demo-banner {
+      margin: 2px 16px 12px;
+      padding: 9px 12px;
+      border-radius: var(--r-inner);
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--warn);
+    }
+    .demo-banner button {
+      border: none;
+      background: transparent;
+      color: var(--warn);
+      font-weight: 600;
+      font-size: 12.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      padding: 2px 4px;
+    }
+
+    .scroll-body {
+      flex: 1;
+      padding: 0 16px 104px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 唯一设计签名：深翡翠墨绿绒布双账主卡 */
+    .hero-felt {
+      background: linear-gradient(155deg, var(--felt-start) 0%, var(--felt-end) 100%);
+      border: 1px solid var(--felt-border);
+      border-radius: var(--r-hero);
+      padding: 18px 18px 16px;
+      color: var(--felt-ink);
+      box-shadow: var(--shadow-felt);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-meta {
+      font-size: 12.5px;
+      color: var(--felt-ink-sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 同心圆角：主卡 22px，右上切币胶囊 */
+    .currency-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--felt-border);
+      background: var(--felt-chip-bg);
+      color: var(--felt-gold);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    }
+    .currency-toggle:active { transform: scale(0.96); }
+
+    .hero-main-label {
+      font-size: 12.5px;
+      color: var(--felt-ink-sub);
+      margin-bottom: 4px;
+    }
+
+    .hero-net-val {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      color: var(--felt-ink);
+    }
+
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    .hero-sub-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .hero-sub-label {
+      font-size: 12px;
+      color: var(--felt-ink-sub);
+    }
+    .hero-sub-val {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+    .hero-sub-val.pos { color: #7ae8b8; }
+    .hero-sub-val.exp { color: #f6b7ac; }
+
+    .hero-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--felt-ink-sub);
+      background: rgba(0, 0, 0, 0.16);
+      border-radius: var(--r-inner);
+      padding: 8px 12px;
+    }
+    .hero-foot strong { color: var(--felt-ink); font-weight: 600; }
+
+    /* 每日明细区 */
+    .day-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .day-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+    .day-date {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+    .day-summary {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+    .day-summary strong { font-weight: 600; color: var(--profit); }
+
+    /* 列表卡片：纯白浮于纸白画布，严格 <= 3 层，零卡片套卡片 */
+    .record-list {
+      background: var(--bg-surface);
+      border-radius: var(--r-card);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .record-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      gap: 12px;
+      cursor: pointer;
+      transition: background var(--dur-fast) var(--ease-out);
+    }
+    .record-row + .record-row {
+      border-top: 1px solid var(--line-subtle);
+    }
+    .record-row:active { background: var(--bg-subtle); }
+
+    .rec-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .rec-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--r-inner);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .rec-icon.cash { background: var(--accent-soft); color: var(--accent); }
+    .rec-icon.mtt { background: var(--warn-soft); color: var(--warn); }
+    .rec-icon.exp { background: var(--loss-soft); color: var(--loss); }
+
+    .rec-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .rec-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rec-sub {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.35;
+    }
+
+    .rec-right {
+      text-align: right;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rec-amt {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .rec-amt.pos { color: var(--profit); }
+    .rec-amt.neg { color: var(--loss); }
+    .rec-metric {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* 底部悬浮导航 + 唯一实心深墨绿主 CTA */
+    .bottom-dock {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--line-subtle);
+      border-radius: 22px;
+      padding: 6px 8px;
+      box-shadow: var(--shadow-float);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    }
+    .nav-tab.active { color: var(--accent); }
+    .nav-tab:active { transform: scale(0.95); }
+
+    .cta-log {
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 16px;
+      border: none;
+      background: var(--accent-solid);
+      color: var(--accent-on);
+      font-size: 14.5px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(17, 88, 72, 0.28);
+      transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    }
+    .cta-log:active { transform: scale(0.97); background: var(--accent-hover); }
+
+    /* P02：10 秒双模式记账抽屉 */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 28, 24, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-base) var(--ease-out);
+      z-index: 20;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg-surface);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 18px 22px;
+      box-shadow: 0 -10px 40px rgba(15, 35, 28, 0.18);
+      transform: translateY(100%);
+      transition: transform var(--dur-base) var(--ease-out);
+      z-index: 30;
+      max-height: 88%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .drawer.open { transform: translateY(0); }
+
+    .drawer-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--line-strong);
+      margin: 0 auto 2px;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-title { font-size: 17px; font-weight: 700; color: var(--ink-primary); }
+    .drawer-close {
+      border: none;
+      background: var(--bg-subtle);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: 14px;
+      gap: 3px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    }
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(15, 35, 28, 0.08);
+    }
+    .seg-btn:active { transform: scale(0.97); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12.5px; font-weight: 600; color: var(--ink-secondary); }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: var(--r-inner);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-canvas);
+      font-size: 15px;
+      color: var(--ink-primary);
+      font-family: inherit;
+      outline: none;
+      transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    }
+    .field input:focus, .field textarea:focus {
+      border-color: var(--accent);
+      background: var(--bg-surface);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-chip {
+      border: 1px solid var(--line-subtle);
+      background: var(--bg-canvas);
+      color: var(--ink-secondary);
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-chip.active {
+      background: var(--accent-soft);
+      border-color: rgba(15, 76, 62, 0.25);
+      color: var(--accent);
+    }
+
+    .calc-preview {
+      background: var(--bg-canvas);
+      border-radius: var(--r-inner);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+    .calc-preview strong { color: var(--profit); font-size: 15px; }
+
+    .ai-draft-card {
+      background: var(--bg-canvas);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ai-draft-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .ai-draft-body {
+      font-size: 13px;
+      color: var(--ink-primary);
+      line-height: 1.5;
+    }
+
+    .primary-submit {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--r-btn);
+      border: none;
+      background: var(--accent-solid);
+      color: var(--accent-on);
+      font-size: 15.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+    }
+    .primary-submit:active { transform: scale(0.97); background: var(--accent-hover); }
+
+    .reentry-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .mini-add-btn {
+      height: 43px;
+      padding: 0 12px;
+      border-radius: var(--r-inner);
+      border: 1px solid rgba(15, 76, 62, 0.26);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .mini-add-btn:active { transform: scale(0.96); }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%) translateY(14px);
+      background: #14241e;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--r-pill);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+      z-index: 40;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Topbar -->
+    <header class="topbar">
+      <button class="trip-picker" id="tripSwitchBtn" title="切换行程或日常分组">
+        <span class="status-dot"></span>
+        <span id="tripNameLabel">2026年12月 · 澳门</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button class="icon-btn" id="newTripBtn" aria-label="新建行程" title="新建行程">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </button>
+    </header>
+
+    <!-- 可一键清除的中文示例条 -->
+    <div class="demo-banner" id="demoBanner">
+      <span>当前为澳门示例行程，随时可一键清空开始记真账</span>
+      <button id="clearDemoBtn">清空示例</button>
+    </div>
+
+    <!-- Scrollable Content -->
+    <main class="scroll-body">
+      <!-- 唯一设计签名：深翡翠墨绿绒布双账主卡 -->
+      <section class="hero-felt">
+        <div class="hero-top">
+          <div class="hero-meta">
+            <span id="heroRange">12月20日 至今 · 锁定 1 HKD = 0.9285 CNY</span>
+          </div>
+          <button class="currency-toggle tnum" id="currencyBtn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            <span id="currLabel">HKD</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="hero-main-label">含差旅净盈利</div>
+          <div class="hero-net-val tnum" id="heroNet">+HK$ 28,450</div>
+        </div>
+
+        <div class="hero-split">
+          <div class="hero-sub-item">
+            <span class="hero-sub-label">纯牌桌盈利（现金 + 锦标赛）</span>
+            <span class="hero-sub-val pos tnum" id="heroTable">+HK$ 34,200</span>
+          </div>
+          <div class="hero-sub-item">
+            <span class="hero-sub-label">差旅成本（占比 16.8%）</span>
+            <span class="hero-sub-val exp tnum" id="heroExp">-HK$ 5,750</span>
+          </div>
+        </div>
+
+        <div class="hero-foot tnum">
+          <span>累计 <strong>29.5h</strong> · 约 <strong>775 手</strong></span>
+          <span>纯时薪 <strong id="heroHourly">+HK$ 1,159/h</strong></span>
+        </div>
+      </section>
+
+      <!-- 每日明细：12月24日 -->
+      <section class="day-group">
+        <div class="day-header">
+          <span class="day-date">12月24日 · 今天</span>
+          <span class="day-summary tnum">净 <strong data-hkd="13550">+HK$ 13,550</strong></span>
+        </div>
+        <div class="record-list">
+          <div class="record-row">
+            <div class="rec-left">
+              <div class="rec-icon cash">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+              </div>
+              <div class="rec-info">
+                <div class="rec-title">永利皇宫 · 50/100 现金桌</div>
+                <div class="rec-sub tnum">6.0 小时 · 约 180 手 · 带入 20,000 → 35,000</div>
+              </div>
+            </div>
+            <div class="rec-right tnum">
+              <div class="rec-amt pos" data-hkd="15000">+HK$ 15,000</div>
+              <div class="rec-metric">+83.3 BB/100</div>
+            </div>
+          </div>
+
+          <div class="record-row">
+            <div class="rec-left">
+              <div class="rec-icon exp">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18"/><path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 10v9"/><path d="M20 10v9"/><path d="M4 15h16"/></svg>
+              </div>
+              <div class="rec-info">
+                <div class="rec-title">酒店与餐饮</div>
+                <div class="rec-sub">晚饭与路氹房费续住</div>
+              </div>
+            </div>
+            <div class="rec-right tnum">
+              <div class="rec-amt neg" data-hkd="-1450">-HK$ 1,450</div>
+              <div class="rec-metric">差旅账</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 每日明细：12月23日 -->
+      <section class="day-group">
+        <div class="day-header">
+          <span class="day-date">12月23日 · 昨天</span>
+          <span class="day-summary tnum">净 <strong data-hkd="14900">+HK$ 14,900</strong></span>
+        </div>
+        <div class="record-list">
+          <div class="record-row">
+            <div class="rec-left">
+              <div class="rec-icon mtt">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+              </div>
+              <div class="rec-info">
+                <div class="rec-title">新濠天地热身赛 · 锦标赛</div>
+                <div class="rec-sub tnum">8.5 小时 · 8,000 × 2 份 · 进圈 Cash Out 32,000</div>
+              </div>
+            </div>
+            <div class="rec-right tnum">
+              <div class="rec-amt pos" data-hkd="16000">+HK$ 16,000</div>
+              <div class="rec-metric">ROI +100%</div>
+            </div>
+          </div>
+
+          <div class="record-row">
+            <div class="rec-left">
+              <div class="rec-icon cash">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+              </div>
+              <div class="rec-info">
+                <div class="rec-title">美狮美高梅 · 50/100 现金桌</div>
+                <div class="rec-sub tnum">4.5 小时 · 约 135 手 · 带入 15,000 → 18,200</div>
+              </div>
+            </div>
+            <div class="rec-right tnum">
+              <div class="rec-amt pos" data-hkd="3200">+HK$ 3,200</div>
+              <div class="rec-metric">+23.7 BB/100</div>
+            </div>
+          </div>
+
+          <div class="record-row">
+            <div class="rec-left">
+              <div class="rec-icon exp">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              </div>
+              <div class="rec-info">
+                <div class="rec-title">往返机票</div>
+                <div class="rec-sub tnum">人民币直付 ¥3,993（折算入趟）</div>
+              </div>
+            </div>
+            <div class="rec-right tnum">
+              <div class="rec-amt neg" data-hkd="-4300">-HK$ 4,300</div>
+              <div class="rec-metric">差旅账</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Floating Dock -->
+    <nav class="bottom-dock" aria-label="主导航">
+      <a class="nav-tab active" href="./proto-trip-home.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>行程</span>
+      </a>
+      <a class="nav-tab" href="./proto-skill-dashboard.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>水平</span>
+      </a>
+      <button class="nav-tab" id="mineTabBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+        <span>我的</span>
+      </button>
+      <button class="cta-log" id="openDrawerBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        <span>记一笔</span>
+      </button>
+    </nav>
+
+    <!-- P02：10 秒双模式记账抽屉 -->
+    <div class="drawer-backdrop" id="backdrop"></div>
+    <div class="drawer" id="logDrawer" role="dialog" aria-label="离桌快速记账">
+      <div class="drawer-handle"></div>
+      <div class="drawer-head">
+        <span class="drawer-title">记一笔 · 澳门 HKD</span>
+        <button class="drawer-close" id="closeDrawerBtn" aria-label="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="seg-bar" id="segBar">
+        <button class="seg-btn active" data-mode="cash">现金桌</button>
+        <button class="seg-btn" data-mode="mtt">锦标赛</button>
+        <button class="seg-btn" data-mode="exp">差旅</button>
+        <button class="seg-btn" data-mode="ai">一句话AI</button>
+      </div>
+
+      <!-- 现金桌极简卡 -->
+      <div id="panel-cash" class="form-grid">
+        <div class="field full">
+          <label>常用盲注（点选自动填大盲）</label>
+          <div class="chip-row">
+            <button type="button" class="preset-chip" data-bb="50">25/50</button>
+            <button type="button" class="preset-chip active" data-bb="100">50/100</button>
+            <button type="button" class="preset-chip" data-bb="200">100/200</button>
+            <button type="button" class="preset-chip" data-bb="400">200/400</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>时长（小时）</label>
+          <input type="number" step="0.5" id="cashHours" value="5.5" class="tnum" />
+        </div>
+        <div class="field">
+          <label>大盲（HKD）</label>
+          <input type="number" id="cashBB" value="100" class="tnum" />
+        </div>
+        <div class="field">
+          <label>带上桌（HKD）</label>
+          <input type="number" id="cashIn" value="20000" class="tnum" />
+        </div>
+        <div class="field">
+          <label>带下桌（HKD）</label>
+          <input type="number" id="cashOut" value="29500" class="tnum" />
+        </div>
+        <div class="field full">
+          <div class="calc-preview tnum">
+            <span id="cashHandsOut">自动洗牌 · 约 165 手</span>
+            <strong id="cashProfitOut">+HK$ 9,500 (+57.6 BB/100)</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 锦标赛极简卡 -->
+      <div id="panel-mtt" class="form-grid hidden">
+        <div class="field">
+          <label>单次买入（含 Fee）</label>
+          <input type="number" id="mttUnit" value="5000" class="tnum" />
+        </div>
+        <div class="field">
+          <label>时长（小时）</label>
+          <input type="number" step="0.5" id="mttHours" value="7" class="tnum" />
+        </div>
+        <div class="field full">
+          <label>总投入（HKD · 含重买与 Add-on）</label>
+          <div class="reentry-row">
+            <input type="number" id="mttTotal" value="5000" class="tnum" />
+            <button type="button" class="mini-add-btn" id="reentryBtn">+1 次重买</button>
+          </div>
+        </div>
+        <div class="field full">
+          <label>奖金 Cash Out（未进圈填 0）</label>
+          <input type="number" id="mttPayout" value="18500" class="tnum" />
+        </div>
+        <div class="field full">
+          <div class="calc-preview tnum">
+            <span id="mttMetaOut">锦标赛 · 约 154 手 · 已进圈</span>
+            <strong id="mttRoiOut">+HK$ 13,500 (ROI +270%)</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 差旅快捷卡 -->
+      <div id="panel-exp" class="form-grid hidden">
+        <div class="field full">
+          <label>差旅分类</label>
+          <div class="chip-row">
+            <button type="button" class="preset-chip active">酒店</button>
+            <button type="button" class="preset-chip">机票</button>
+            <button type="button" class="preset-chip">餐饮</button>
+            <button type="button" class="preset-chip">交通</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>金额</label>
+          <input type="number" value="1280" class="tnum" />
+        </div>
+        <div class="field">
+          <label>付款币种</label>
+          <input type="text" value="HKD" />
+        </div>
+      </div>
+
+      <!-- 一句话 AI 确认卡 -->
+      <div id="panel-ai" class="form-grid hidden">
+        <div class="field full">
+          <label>口述或打字（复用手机输入法语音）</label>
+          <textarea rows="2" id="aiInput">永利 50/100 打了 6 小时，带 2 万下 3 万 2，晚饭加打车 650</textarea>
+        </div>
+        <div class="field full">
+          <div class="ai-draft-card">
+            <div class="ai-draft-head">
+              <span>拆解草稿 · 待你确认（绝不自动入库）</span>
+              <span>2 条</span>
+            </div>
+            <div class="ai-draft-body tnum">
+              1. 现金桌 · 永利 50/100 · 6.0h（约 180 手）· 带入 20,000 → 32,000（+HK$ 12,000）<br />
+              2. 差旅 · 餐饮/交通 · -HK$ 650
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-submit" id="confirmSaveBtn">确认入账</button>
+    </div>
+
+    <div class="toast" id="toast">已入账，双账与水平指标已实时更新</div>
+  </div>
+
+  <script>
+    const FX = 0.9285;
+    let showCny = false;
+    const fmt = (hkd, showSign = true) => {
+      const val = showCny ? Math.round(hkd * FX) : hkd;
+      const sym = showCny ? '¥' : 'HK$ ';
+      const abs = Math.abs(val).toLocaleString('zh-CN');
+      if (!showSign) return sym + abs;
+      return (val >= 0 ? '+' : '-') + sym + abs;
+    };
+
+    const renderCurrency = () => {
+      document.getElementById('currLabel').textContent = showCny ? 'CNY' : 'HKD';
+      document.getElementById('heroNet').textContent = fmt(28450);
+      document.getElementById('heroTable').textContent = fmt(34200);
+      document.getElementById('heroExp').textContent = fmt(-5750);
+      document.getElementById('heroHourly').textContent = fmt(1159) + '/h';
+      document.querySelectorAll('[data-hkd]').forEach(el => {
+        el.textContent = fmt(Number(el.dataset.hkd));
+      });
+    };
+
+    document.getElementById('currencyBtn').addEventListener('click', () => {
+      showCny = !showCny;
+      renderCurrency();
+    });
+
+    const trips = ['2026年12月 · 澳门', '2026年11月 · 济州', '日常（本地零散）'];
+    let tripIdx = 0;
+    document.getElementById('tripSwitchBtn').addEventListener('click', () => {
+      tripIdx = (tripIdx + 1) % trips.length;
+      document.getElementById('tripNameLabel').textContent = trips[tripIdx];
+      showToast('已切换至：' + trips[tripIdx]);
+    });
+
+    document.getElementById('clearDemoBtn').addEventListener('click', () => {
+      document.getElementById('demoBanner').classList.add('hidden');
+      showToast('示例提醒已收起（真实版可一键清空示例）');
+    });
+
+    const backdrop = document.getElementById('backdrop');
+    const drawer = document.getElementById('logDrawer');
+    const toggleDrawer = (open) => {
+      backdrop.classList.toggle('open', open);
+      drawer.classList.toggle('open', open);
+    };
+    document.getElementById('openDrawerBtn').addEventListener('click', () => toggleDrawer(true));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => toggleDrawer(false));
+    backdrop.addEventListener('click', () => toggleDrawer(false));
+
+    document.querySelectorAll('#segBar .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#segBar .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['cash', 'mtt', 'exp', 'ai'].forEach(m => {
+          document.getElementById('panel-' + m).classList.toggle('hidden', m !== btn.dataset.mode);
+        });
+      });
+    });
+
+    const updateCashPreview = () => {
+      const h = Math.max(0.1, Number(document.getElementById('cashHours').value) || 0);
+      const bb = Math.max(1, Number(document.getElementById('cashBB').value) || 100);
+      const bin = Number(document.getElementById('cashIn').value) || 0;
+      const bout = Number(document.getElementById('cashOut').value) || 0;
+      const hands = Math.max(1, Math.round(h * 30));
+      const profit = bout - bin;
+      const bb100 = ((profit / bb) / (hands / 100)).toFixed(1);
+      document.getElementById('cashHandsOut').textContent = `自动洗牌 · 约 ${hands} 手`;
+      const outEl = document.getElementById('cashProfitOut');
+      outEl.textContent = `${profit >= 0 ? '+' : '-'}HK$ ${Math.abs(profit).toLocaleString('zh-CN')} (${profit >= 0 ? '+' : ''}${bb100} BB/100)`;
+      outEl.style.color = profit >= 0 ? 'var(--profit)' : 'var(--loss)';
+    };
+    ['cashHours', 'cashBB', 'cashIn', 'cashOut'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateCashPreview);
+    });
+    document.querySelectorAll('#panel-cash .preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#panel-cash .preset-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        document.getElementById('cashBB').value = chip.dataset.bb;
+        updateCashPreview();
+      });
+    });
+
+    const updateMttPreview = () => {
+      const h = Math.max(0.1, Number(document.getElementById('mttHours').value) || 0);
+      const total = Math.max(1, Number(document.getElementById('mttTotal').value) || 1);
+      const payout = Math.max(0, Number(document.getElementById('mttPayout').value) || 0);
+      const hands = Math.max(1, Math.round(h * 22));
+      const profit = payout - total;
+      const roi = ((profit / total) * 100).toFixed(0);
+      document.getElementById('mttMetaOut').textContent = `锦标赛 · 约 ${hands} 手 · ${payout > 0 ? '已进圈' : '未进圈'}`;
+      const el = document.getElementById('mttRoiOut');
+      el.textContent = `${profit >= 0 ? '+' : '-'}HK$ ${Math.abs(profit).toLocaleString('zh-CN')} (ROI ${profit >= 0 ? '+' : ''}${roi}%)`;
+      el.style.color = profit >= 0 ? 'var(--profit)' : 'var(--loss)';
+    };
+    document.getElementById('reentryBtn').addEventListener('click', () => {
+      const u = Number(document.getElementById('mttUnit').value) || 0;
+      const cur = Number(document.getElementById('mttTotal').value) || 0;
+      document.getElementById('mttTotal').value = cur + u;
+      updateMttPreview();
+    });
+    ['mttUnit', 'mttHours', 'mttTotal', 'mttPayout'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateMttPreview);
+    });
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    document.getElementById('confirmSaveBtn').addEventListener('click', () => {
+      toggleDrawer(false);
+      showToast('已确认入账，双账与四维面板已实时更新');
+    });
+    document.getElementById('newTripBtn').addEventListener('click', () => showToast('打开新建行程弹窗（P05）'));
+    document.getElementById('mineTabBtn').addEventListener('click', () => showToast('进入「我的」：备份导出与 AI Key 设置（P04）'));
+  </script>
+</body>
+</html>
