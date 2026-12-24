@@ -10,7 +10,7 @@
   - 第 3 步 `output/设计方案.md`、`output/DESIGN.md`、`output/tokens.css` 及核心 2 页高保真原型。
   - 第 4 步 `output/tests/TDD验收契约.md`（16 条验收行与真跑剧本）。
   - 第 5 步全量生产代码、14 项自动化测试全绿、上线前独立复核（修复 4 项实锤 P1 真 Bug 并固化回归测试）、`output/tests/TDD验收结果.md` 及持久本地预览服务（`http://127.0.0.1:4173`，PID `939266`）。
-- ▶️ 进行中：等待用户在真实浏览器试用预览并核验界面观感；如需推送至 GitHub（`ygp852`）待用户提供新建仓库地址。
+- ▶️ 进行中：已正式发布上线至 `https://ygp852.github.io/poker-ledger/`（首页/图标/Manifest/Service Worker 全 `HTTP 200`），等待用户真机添加到主屏幕实际行程试用与反馈。
 - ⏸️ 待办：二期按真实使用频次评估是否补建卖股份（Staking）、牌桌小费与跨设备云同步。
 - ❓ 待确认：用户 GitHub `ygp852/poker-ledger` 远端仓库地址（当前本机 `gh` 登录账号非 `ygp852`，待用户网页建空仓后绑定推送）。
 
