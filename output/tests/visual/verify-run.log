@@ -1,0 +1,59 @@
+
+> poker-ledger@1.0.0 typecheck
+> tsc --noEmit
+
+
+> poker-ledger@1.0.0 test
+> vitest run --reporter=verbose
+
+
+ RUN  v5.1.2 /home/t3svc/play/w6/poker-ledger
+
+ ✓ src/__tests__/domain.test.ts > Domain Engine: FLOW-04, RISK-01, RISK-02, RISK-05 > FLOW-02/RISK-01: overnight duration, zero-division guard, and strict schema validation 5ms
+ ✓ src/__tests__/domain.test.ts > Domain Engine: FLOW-04, RISK-01, RISK-02, RISK-05 > RISK-01: empty, cash-only, and expense-only views return null (no NaN / Infinity) 1ms
+ ✓ src/__tests__/domain.test.ts > Domain Engine: FLOW-04, RISK-01, RISK-02, RISK-05 > FLOW-04: gap-free tiers, separate currency+BB groups, 95% CI, observation lock & drawdown 8ms
+ ✓ src/__tests__/domain.test.ts > Domain Engine: FLOW-04, RISK-01, RISK-02, RISK-05 > RISK-02: 6-decimal weak currency precision (VND/KRW) & frozen cross-currency trip conversion 5ms
+ ✓ src/__tests__/domain.test.ts > Domain Engine: FLOW-04, RISK-01, RISK-02, RISK-05 > RISK-05: 200 cash + 60 MTT + 50 expenses across 4 currencies compute in < 100ms accurately 2ms
+ ✓ src/__tests__/domain.test.ts > Domain Engine: FLOW-04, RISK-01, RISK-02, RISK-05 > AUDIT-REG-3: computeDataFingerprint invalidates when bigBlind, handsPerHour, or equal-profit MTT buyIn/payout change 1ms
+ ✓ src/__tests__/dbAndBackup.test.ts > DB Transactions, Backup & State Machine: SMOKE-02, FLOW-01~03, FLOW-05~06, RISK-04 > SMOKE-02: initializes trip_daily and demo Macau trip, and clears demo cleanly 24ms
+ ✓ src/__tests__/dbAndBackup.test.ts > DB Transactions, Backup & State Machine: SMOKE-02, FLOW-01~03, FLOW-05~06, RISK-04 > FLOW-01, FLOW-02, FLOW-03: trip creation, LRU presets, MTT+expense isolation 25ms
+ ✓ src/__tests__/dbAndBackup.test.ts > DB Transactions, Backup & State Machine: SMOKE-02, FLOW-01~03, FLOW-05~06, RISK-04 > FLOW-06: parallel active trips, reassign trip snapshot, selective FX recalc & cascade delete fallback 13ms
+ ✓ src/__tests__/dbAndBackup.test.ts > DB Transactions, Backup & State Machine: SMOKE-02, FLOW-01~03, FLOW-05~06, RISK-04 > FLOW-05 & RISK-04: JSON/CSV export strips API key, atomic rollback on corrupt backup, merge dedup & 14-day reminder 18ms
+ ✓ src/__tests__/aiAndUi.test.tsx > UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01~02 > FLOW-01~03 UI: currency toggle, overnight cash log, MTT Add-on + Re-entry & expense isolation 638ms
+ ✓ src/__tests__/aiAndUi.test.tsx > UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01~02 > FLOW-07 & RISK-03: AI key masking, draft missing-field lock, CORS/failure fallback, batch confirm & stale review alert 548ms
+ ✓ src/__tests__/aiAndUi.test.tsx > UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01~02 > DESIGN-01 & DESIGN-02 & SMOKE-01 static audit: single-source tokens, zero Google Fonts, zero emoji icons 3ms
+ ✓ src/__tests__/aiAndUi.test.tsx > UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01~02 > AUDIT-REG-1,2,4: same-frame double submit guard, ended trip fallback to daily, and custom MOP currency switcher 443ms
+
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+   Start at  17:01:44
+   Duration  2.41s (tests 51%, environment 23%, import 10%, setup 7%, transform 7%)
+
+
+> poker-ledger@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2609 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                0.13 kB
+dist/manifest.webmanifest         0.38 kB
+dist/index.html                   0.91 kB │ gzip:   0.51 kB
+dist/assets/index-bFSIBb75.css   17.91 kB │ gzip:   3.99 kB
+dist/assets/index-BvZhA0Kc.js   884.08 kB │ gzip: 244.63 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 349ms
+
+PWA v2.0.0
+mode      generateSW
+precache  8 entries (882.89 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-9c191d2f.js
