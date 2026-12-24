@@ -166,7 +166,7 @@ export function MineSettingsView({
       <header className="topbar">
         <div className="inline-row" style={{ gap: 10 }}>
           <img
-            src="/app-icon.jpg"
+            src={`${import.meta.env.BASE_URL}app-icon.jpg`}
             alt="老杨盈利榜图标"
             width={42}
             height={42}
