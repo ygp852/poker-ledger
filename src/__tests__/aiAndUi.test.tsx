@@ -67,6 +67,7 @@ describe('UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01
     await user.type(within(dialog).getByLabelText('结束时间'), '03:30');
     await user.click(within(dialog).getByRole('button', { name: '填入时长' }));
     expect(within(dialog).getByLabelText(/时长/)).toHaveValue(5.5);
+    expect(within(dialog).getByLabelText('每小时手数')).toHaveValue(25);
 
     await user.type(within(dialog).getByLabelText(/带上桌/), '20000');
     await user.type(within(dialog).getByLabelText(/带下桌/), '29500');
@@ -78,6 +79,7 @@ describe('UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01
     await user.click(screen.getByTestId('open-log-drawer-btn'));
     const mttDialog = screen.getByRole('dialog', { name: '离桌快速记账' });
     await user.click(within(mttDialog).getByRole('tab', { name: '锦标赛' }));
+    expect(within(mttDialog).getByLabelText('每小时手数')).toHaveValue(25);
     await user.type(within(mttDialog).getByLabelText(/单次买入/), '5000');
     const totalInput = within(mttDialog).getByLabelText(/总投入/);
     await user.clear(totalInput);

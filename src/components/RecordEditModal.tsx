@@ -173,7 +173,7 @@ export function RecordEditModal({
                 <input id="edit-dur" type="number" step="0.1" value={duration} onChange={(e) => setDuration(e.target.value)} className="tnum" />
               </div>
               <div className="field">
-                <label htmlFor="edit-rate">发牌速率（手/时）</label>
+                <label htmlFor="edit-rate">每小时手数</label>
                 <input id="edit-rate" type="number" value={handsRate} onChange={(e) => setHandsRate(e.target.value)} className="tnum" />
               </div>
               <div className="field">
@@ -210,7 +210,7 @@ export function RecordEditModal({
                 <input id="edit-mtt-dur" type="number" step="0.1" value={duration} onChange={(e) => setDuration(e.target.value)} className="tnum" />
               </div>
               <div className="field">
-                <label htmlFor="edit-mtt-rate">发牌速率（手/时）</label>
+                <label htmlFor="edit-mtt-rate">每小时手数</label>
                 <input id="edit-mtt-rate" type="number" value={handsRate} onChange={(e) => setHandsRate(e.target.value)} className="tnum" />
               </div>
               <div className="field">

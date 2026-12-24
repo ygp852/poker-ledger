@@ -91,7 +91,7 @@ export function LogDrawer({
   const [mttTotal, setMttTotal] = useState('');
   const [mttTotalManuallyEdited, setMttTotalManuallyEdited] = useState(false);
   const [mttPayout, setMttPayout] = useState('0');
-  const [mttRate, setMttRate] = useState('22');
+  const [mttRate, setMttRate] = useState('25');
   const [mttRank, setMttRank] = useState('');
   const [mttNote, setMttNote] = useState('');
 
@@ -686,7 +686,7 @@ export function LogDrawer({
                   <input id="cash-venue" type="text" placeholder="如：永利皇宫" value={venue} onChange={(e) => setVenue(e.target.value)} />
                 </div>
                 <div className="field">
-                  <label htmlFor="cash-rate">速率（手/时）</label>
+                  <label htmlFor="cash-rate">每小时手数</label>
                   <input id="cash-rate" type="number" value={cashRate} onChange={(e) => setCashRate(e.target.value)} className="tnum" />
                 </div>
 
@@ -767,7 +767,7 @@ export function LogDrawer({
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="mtt-rate">速率（手/时）</label>
+                  <label htmlFor="mtt-rate">每小时手数</label>
                   <input id="mtt-rate" type="number" value={mttRate} onChange={(e) => setMttRate(e.target.value)} className="tnum" />
                 </div>
 

@@ -52,7 +52,7 @@ export function TripFormModal({
     initialTrip ? formatFx(initialTrip.fxToCny) : formatFx(getDefaultFxToCny('HKD') ?? 0.9285)
   );
   const [defaultVenue, setDefaultVenue] = useState(initialTrip?.defaultVenue ?? '');
-  const [handsRate, setHandsRate] = useState(String(initialTrip?.defaultCashHandsPerHour ?? 30));
+  const [handsRate, setHandsRate] = useState(String(initialTrip?.defaultCashHandsPerHour ?? 25));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -305,16 +305,35 @@ export function TripFormModal({
             </div>
 
             <div className="field">
-              <label htmlFor="trip-rate">现金默认洗牌速率</label>
-              <select
+              <label htmlFor="trip-rate">默认每小时手数（线下默认 25）</label>
+              <input
                 id="trip-rate"
+                type="number"
+                min={5}
+                max={80}
                 value={handsRate}
                 onChange={(e) => setHandsRate(e.target.value)}
-              >
-                <option value="30">自动洗牌机 · 30 手/时</option>
-                <option value="25">人工洗牌 · 25 手/时</option>
-                <option value="22">慢桌 · 22 手/时</option>
-              </select>
+                className="tnum"
+              />
+            </div>
+
+            <div className="field full">
+              <div className="chip-row">
+                {[
+                  { val: '25', lbl: '25 手/时（线下默认）' },
+                  { val: '22', lbl: '22 手/时（慢桌）' },
+                  { val: '30', lbl: '30 手/时（快桌/自动洗牌）' }
+                ].map((opt) => (
+                  <button
+                    type="button"
+                    key={opt.val}
+                    className={`preset-chip ${handsRate === opt.val ? 'active' : ''}`}
+                    onClick={() => setHandsRate(opt.val)}
+                  >
+                    {opt.lbl}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {error && (

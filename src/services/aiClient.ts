@@ -248,7 +248,7 @@ export async function parseNaturalLanguageRecords(
         payout: asNonNegativeNum(obj.payout),
         currency,
         fxToCny,
-        handsPerHour: 22,
+        handsPerHour: 25,
         eventName: typeof obj.eventName === 'string' ? obj.eventName.trim() : '',
         note
       };
