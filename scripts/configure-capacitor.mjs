@@ -21,7 +21,7 @@ const config = isOffline
       android: {
         backgroundColor: '#f4f5f2',
         allowMixedContent: false,
-        captureInput: true,
+        captureInput: false,
         webContentsDebuggingEnabled: false
       },
       server: {
@@ -36,7 +36,7 @@ const config = isOffline
       android: {
         backgroundColor: '#f4f5f2',
         allowMixedContent: true,
-        captureInput: true,
+        captureInput: false,
         webContentsDebuggingEnabled: false
       },
       server: {

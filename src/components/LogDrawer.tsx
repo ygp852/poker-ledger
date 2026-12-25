@@ -11,6 +11,7 @@ import {
 } from '../domain/currencies';
 import { parseNaturalLanguageOffline } from '../domain/localVoiceParser';
 import { calcDurationFromTimes, estimateHands } from '../domain/metrics';
+import { VoiceTextarea } from './VoiceTextarea';
 import type {
   AiParsedDraft,
   AiSettings,
@@ -145,6 +146,7 @@ export function LogDrawer({
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiParseSource, setAiParseSource] = useState<'llm' | 'offline' | null>(null);
   const [aiDrafts, setAiDrafts] = useState<AiParsedDraft[]>([]);
+  const [cancelAutoSignal, setCancelAutoSignal] = useState(0);
   const [isListening, setIsListening] = useState(false);
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -441,11 +443,12 @@ export function LogDrawer({
     }
   };
 
-  const handleAiParse = async () => {
+  const handleAiParse = async (overrideText?: string) => {
     if (aiLoading) return;
+    setCancelAutoSignal((c) => c + 1);
     setAiError(null);
     setAiParseSource(null);
-    const trimmed = aiText.trim();
+    const trimmed = (overrideText ?? aiTextareaRef.current?.value ?? aiText).trim();
     if (!trimmed) {
       setAiError('请先说一句或输入牌局内容');
       return;
@@ -1038,14 +1041,20 @@ export function LogDrawer({
             )}
 
             <div className="field">
-              <label htmlFor="ai-nl-input">语音转文字 / 补充修改（也可点键盘麦克风直接说）</label>
-              <textarea
-                ref={aiTextareaRef}
+              <label htmlFor="ai-nl-input">语音转文字 / 补充修改（支持手机语音输入法边说边上屏）</label>
+              <VoiceTextarea
                 id="ai-nl-input"
+                inputRef={aiTextareaRef}
+                value={aiText}
+                onValueChange={setAiText}
+                onSubmitText={(txt) => void handleAiParse(txt)}
+                autoSubmitEnabled={aiDrafts.length === 0 && !aiLoading}
+                autoSubmitDelayMs={1800}
+                minAutoSubmitLength={6}
+                cancelSignal={cancelAutoSignal}
+                disabled={aiLoading}
                 rows={3}
                 placeholder="例：永利 50/100 打了 6 小时，带 2 万下 3 万 2，晚饭加酒店 1500"
-                value={aiText}
-                onChange={(e) => setAiText(e.target.value)}
               />
             </div>
 
@@ -1055,7 +1064,7 @@ export function LogDrawer({
                 className="btn-soft"
                 style={{ flex: 1 }}
                 disabled={aiLoading || !aiText.trim()}
-                onClick={handleAiParse}
+                onClick={() => void handleAiParse()}
               >
                 <Sparkles size={15} strokeWidth={2} />
                 {aiLoading ? '正在拆解草稿…' : '智能拆解成确认卡'}
