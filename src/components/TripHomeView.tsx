@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   Banknote,
   ChevronDown,
+  Mic,
   Plane,
   Plus,
   Receipt,
@@ -279,6 +280,30 @@ export function TripHomeView({
             </span>
           </div>
         </section>
+
+        {/* Direct Voice Quick-Log Bar on Home Screen */}
+        <button
+          type="button"
+          className="provider-card"
+          onClick={onOpenLogDrawer}
+          data-testid="home-voice-quick-btn"
+          style={{ padding: '12px 14px', boxShadow: 'var(--shadow-card)', border: '1px solid rgba(15, 76, 62, 0.16)' }}
+        >
+          <div className="inline-row" style={{ gap: 11 }}>
+            <div className="rec-icon cash" style={{ marginTop: 0, width: 38, height: 38 }}>
+              <Mic size={19} strokeWidth={2.1} />
+            </div>
+            <div>
+              <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--ink-primary)' }}>
+                一句话语音记一笔
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--ink-muted)', marginTop: 1 }}>
+                点此先开口说牌局或差旅，按框手填在后面
+              </div>
+            </div>
+          </div>
+          <span className="tier-badge unlocked">默认语音</span>
+        </button>
 
         {/* Daily Breakdown */}
         {dayGroups.length === 0 ? (

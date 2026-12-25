@@ -57,9 +57,11 @@ describe('UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01
     expect(screen.getByTestId('hero-net-profit').textContent).not.toBe(hkdNetText);
     await user.click(screen.getByTestId('currency-toggle-btn')); // back to HKD
 
-    // Open Log Drawer and submit a cash session using overnight time calculator
+    // Open Log Drawer: defaults to Voice/AI tab FIRST, then switch to Cash tab for manual form
     await user.click(screen.getByTestId('open-log-drawer-btn'));
     const dialog = screen.getByRole('dialog', { name: '离桌快速记账' });
+    expect(within(dialog).getByRole('tab', { name: '语音记账' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(within(dialog).getByRole('tab', { name: '现金桌' }));
     await user.click(within(dialog).getByRole('button', { name: /起止换算/ }));
     await user.clear(within(dialog).getByLabelText('开始时间'));
     await user.type(within(dialog).getByLabelText('开始时间'), '22:00');
@@ -161,11 +163,11 @@ describe('UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01
     await waitFor(() => expect(screen.getByText(/连接成功/)).toBeInTheDocument());
     expect(screen.getByText(new RegExp(maskApiKey(keyVal)))).toBeInTheDocument();
 
-    // Open AI natural language drawer -> test CORS error preserves text and shows fallback button
+    // Open AI natural language drawer (default first tab!) -> test CORS error preserves text and shows fallback button
     await user.click(screen.getByTestId('open-log-drawer-btn'));
     const dlg = screen.getByRole('dialog', { name: '离桌快速记账' });
-    await user.click(within(dlg).getByRole('tab', { name: '一句话AI' }));
-    const textarea = within(dlg).getByLabelText(/一句话口述或打字/);
+    expect(within(dlg).getByRole('tab', { name: '语音记账' })).toHaveAttribute('aria-selected', 'true');
+    const textarea = within(dlg).getByLabelText(/语音转文字/);
     await user.type(textarea, '触发CORS测试句子');
     await user.click(within(dlg).getByRole('button', { name: '智能拆解成确认卡' }));
     await waitFor(() => expect(within(dlg).getByRole('alert')).toHaveTextContent(/CORS/));
@@ -243,6 +245,7 @@ describe('UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01
     // 1. Same-frame synchronous double submit on cash form -> must write ONLY 1 session
     await user.click(screen.getByTestId('open-log-drawer-btn'));
     const cashDlg = screen.getByRole('dialog', { name: '离桌快速记账' });
+    await user.click(within(cashDlg).getByRole('tab', { name: '现金桌' }));
     await user.type(within(cashDlg).getByLabelText(/带上桌/), '10000');
     await user.type(within(cashDlg).getByLabelText(/带下桌/), '12000');
     const form = cashDlg.querySelector('form')!;
@@ -274,6 +277,7 @@ describe('UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01
 
     await user.click(screen.getByTestId('open-log-drawer-btn'));
     const mopDlg = screen.getByRole('dialog', { name: '离桌快速记账' });
+    await user.click(within(mopDlg).getByRole('tab', { name: '现金桌' }));
     await user.click(within(mopDlg).getByRole('button', { name: /币种 MOP/ }));
     const currSelect = within(mopDlg).getByLabelText('单笔币种') as HTMLSelectElement;
     expect(currSelect.value).toBe('MOP');
@@ -281,5 +285,29 @@ describe('UI E2E, AI Copilot & Design Compliance: FLOW-01~07, RISK-03, DESIGN-01
     expect(currSelect.value).toBe('HKD');
     await user.selectOptions(currSelect, 'MOP');
     expect(currSelect.value).toBe('MOP');
+  });
+
+  it('VOICE-FIRST: opens Voice/AI tab by default and supports offline spoken parsing without API Key', async () => {
+    const user = userEvent.setup();
+    render(<App database={uiDb} seedDemo={true} />);
+    await waitFor(() => expect(screen.getByTestId('home-voice-quick-btn')).toBeInTheDocument());
+
+    await user.click(screen.getByTestId('home-voice-quick-btn'));
+    const dlg = screen.getByRole('dialog', { name: '离桌快速记账' });
+    expect(within(dlg).getByRole('tab', { name: '语音记账' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(dlg).getByTestId('voice-mic-btn')).toBeInTheDocument();
+
+    const textarea = within(dlg).getByLabelText(/语音转文字/);
+    await user.type(textarea, '永利 50/100 打了6小时，带2万下3万5，酒店1500');
+    await user.click(within(dlg).getByRole('button', { name: '智能拆解成确认卡' }));
+
+    await waitFor(() => expect(within(dlg).getByText(/拆解草稿（共 2 条/)).toBeInTheDocument());
+    const confirmBtn = within(dlg).getByRole('button', { name: /确认入账（2 条）/ });
+    expect(confirmBtn).toBeEnabled();
+    await user.click(confirmBtn);
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '离桌快速记账' })).not.toBeInTheDocument());
+    expect(await uiDb.sessions.count()).toBe(6); // 5 demo + 1 cash
+    expect(await uiDb.expenses.count()).toBe(3); // 2 demo + 1 hotel
   });
 });

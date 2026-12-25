@@ -1,5 +1,5 @@
-import { Clock, Plus, Sparkles, Trash2, X } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { Clock, Mic, MicOff, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUILTIN_CURRENCIES,
   EXPENSE_CATEGORY_LABELS,
@@ -9,6 +9,7 @@ import {
   normalizeFx,
   todayIsoDate
 } from '../domain/currencies';
+import { parseNaturalLanguageOffline } from '../domain/localVoiceParser';
 import { calcDurationFromTimes, estimateHands } from '../domain/metrics';
 import type {
   AiParsedDraft,
@@ -25,13 +26,49 @@ import {
 } from '../services/aiClient';
 import { createId } from '../db/database';
 
-type LogMode = 'cash' | 'mtt' | 'exp' | 'ai';
+type LogMode = 'ai' | 'cash' | 'mtt' | 'exp';
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternativeLike;
+}
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+interface SpeechRecognitionInstance {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((e: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((e: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
 
 interface LogDrawerProps {
   trips: readonly Trip[];
   defaultTrip: Trip;
   presets: readonly PresetMemory[];
   aiSettings: AiSettings | null;
+  initialMode?: LogMode;
   onClose: () => void;
   onRemovePreset: (key: PresetMemory['key'], value: string) => Promise<void>;
   onAddCash: (input: Omit<Session, 'id' | 'type' | 'createdAt'>) => Promise<void>;
@@ -47,6 +84,7 @@ export function LogDrawer({
   defaultTrip,
   presets,
   aiSettings,
+  initialMode = 'ai',
   onClose,
   onRemovePreset,
   onAddCash,
@@ -56,7 +94,7 @@ export function LogDrawer({
   onNavigateToAiSettings,
   fetchImpl
 }: LogDrawerProps) {
-  const [mode, setMode] = useState<LogMode>('cash');
+  const [mode, setMode] = useState<LogMode>(initialMode);
   const [tripId, setTripId] = useState(defaultTrip.id);
   const selectedTrip = useMemo(
     () => trips.find((t) => t.id === tripId) ?? defaultTrip,
@@ -101,11 +139,26 @@ export function LogDrawer({
   const [expAmount, setExpAmount] = useState('');
   const [expNote, setExpNote] = useState('');
 
-  // AI Natural Language state
+  // AI Natural Language & Voice state
   const [aiText, setAiText] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiParseSource, setAiParseSource] = useState<'llm' | 'offline' | null>(null);
   const [aiDrafts, setAiDrafts] = useState<AiParsedDraft[]>([]);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceHint, setVoiceHint] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const aiTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore cleanup stop errors
+      }
+    };
+  }, []);
 
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -327,21 +380,100 @@ export function LogDrawer({
     }
   };
 
+  const handleToggleVoiceInput = () => {
+    setVoiceHint(null);
+    setAiError(null);
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    const isSecure = typeof window !== 'undefined' && (window.isSecureContext || window.location.hostname === 'localhost');
+    if (!Ctor || !isSecure) {
+      setVoiceHint('当前为普通网页模式，直接点下方输入框用手机键盘自带「语音键」说话即可，说完点智能拆解。');
+      aiTextareaRef.current?.focus();
+      return;
+    }
+
+    try {
+      const rec = new Ctor();
+      rec.lang = 'zh-CN';
+      rec.continuous = false;
+      rec.interimResults = true;
+      const baseText = aiText.trim() ? `${aiText.trim()}，` : '';
+      rec.onresult = (event) => {
+        let spoken = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const item = event.results[i];
+          if (item?.[0]?.transcript) {
+            spoken += item[0].transcript;
+          }
+        }
+        if (spoken) {
+          setAiText(`${baseText}${spoken}`);
+        }
+      };
+      rec.onerror = (ev) => {
+        setIsListening(false);
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          setVoiceHint('未开启麦克风权限，可直接点下方输入框使用手机键盘语音输入。');
+        } else {
+          setVoiceHint('未识别到语音，可重试或直接点下方输入框使用键盘语音。');
+        }
+        aiTextareaRef.current?.focus();
+      };
+      rec.onend = () => {
+        setIsListening(false);
+      };
+      recognitionRef.current = rec;
+      setIsListening(true);
+      rec.start();
+    } catch {
+      setIsListening(false);
+      setVoiceHint('当前设备请直接点下方输入框使用手机键盘语音键说话。');
+      aiTextareaRef.current?.focus();
+    }
+  };
+
   const handleAiParse = async () => {
     if (aiLoading) return;
     setAiError(null);
-    if (!aiSettings || !aiSettings.apiKey.trim()) {
-      setAiError('未配置 API Key，前往设置页填入即可开启，不影响离线手点记账。');
+    setAiParseSource(null);
+    const trimmed = aiText.trim();
+    if (!trimmed) {
+      setAiError('请先说一句或输入牌局内容');
       return;
     }
-    setAiLoading(true);
-    try {
-      const drafts = await parseNaturalLanguageRecords(aiText, selectedTrip, aiSettings, fetchImpl);
-      setAiDrafts(drafts);
-    } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'AI 解析失败，已保留原话');
-    } finally {
-      setAiLoading(false);
+
+    // If AI Key configured, try LLM first
+    if (aiSettings && aiSettings.apiKey.trim()) {
+      setAiLoading(true);
+      try {
+        const drafts = await parseNaturalLanguageRecords(trimmed, selectedTrip, aiSettings, fetchImpl);
+        setAiDrafts(drafts);
+        setAiParseSource('llm');
+        return;
+      } catch (err) {
+        setAiError(err instanceof Error ? err.message : 'AI 解析失败，已保留原话');
+        return;
+      } finally {
+        setAiLoading(false);
+      }
+    }
+
+    // Offline / No-Key instant fallback parser
+    const offlineDrafts = parseNaturalLanguageOffline(trimmed, selectedTrip);
+    if (offlineDrafts.length > 0) {
+      setAiDrafts(offlineDrafts);
+      setAiParseSource('offline');
+    } else {
+      setAiError('本地速记未能识别出完整数字，可补充如「永利 50/100 打6小时 带2万下3万5」，或配置 AI Key 理解更自由的口语。');
     }
   };
 
@@ -462,8 +594,17 @@ export function LogDrawer({
           </button>
         </div>
 
-        {/* 4-Mode Segmented Control */}
+        {/* 4-Mode Segmented Control: Voice/AI FIRST, manual forms after */}
         <div className="seg-bar" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'ai'}
+            className={`seg-btn ${mode === 'ai' ? 'active' : ''}`}
+            onClick={() => { setMode('ai'); setFormError(null); }}
+          >
+            语音记账
+          </button>
           <button
             type="button"
             role="tab"
@@ -490,15 +631,6 @@ export function LogDrawer({
             onClick={() => { setMode('exp'); setFormError(null); }}
           >
             差旅
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'ai'}
-            className={`seg-btn ${mode === 'ai' ? 'active' : ''}`}
-            onClick={() => { setMode('ai'); setFormError(null); }}
-          >
-            一句话AI
           </button>
         </div>
 
@@ -881,20 +1013,34 @@ export function LogDrawer({
             </div>
           </form>
         ) : (
-          /* AI Natural Language Parse & Confirmation Cards */
+          /* Voice-First AI Natural Language Parse & Confirmation Cards */
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {(!aiSettings || !aiSettings.apiKey.trim()) && (
-              <div className="notice-banner" style={{ margin: 0 }}>
-                <span>前往设置配置国内模型 API Key 即可开启，不影响离线手点记账</span>
-                <button type="button" className="text-link-btn" onClick={onNavigateToAiSettings}>
-                  去配置
-                </button>
+            {/* Prominent Primary Voice Action */}
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleToggleVoiceInput}
+              data-testid="voice-mic-btn"
+              style={
+                isListening
+                  ? { background: 'var(--loss)', minHeight: 54, fontSize: 15.5 }
+                  : { minHeight: 54, fontSize: 15.5 }
+              }
+            >
+              {isListening ? <MicOff size={19} strokeWidth={2.2} /> : <Mic size={19} strokeWidth={2.2} />}
+              <span>{isListening ? '正在听你说话，点此停止…' : '点这里直接语音说一句'}</span>
+            </button>
+
+            {voiceHint && (
+              <div style={{ fontSize: 12.5, color: 'var(--accent)', background: 'var(--accent-soft)', padding: '8px 10px', borderRadius: 10 }}>
+                {voiceHint}
               </div>
             )}
 
             <div className="field">
-              <label htmlFor="ai-nl-input">一句话口述或打字（复用手机输入法语音转文字）</label>
+              <label htmlFor="ai-nl-input">语音转文字 / 补充修改（也可点键盘麦克风直接说）</label>
               <textarea
+                ref={aiTextareaRef}
                 id="ai-nl-input"
                 rows={3}
                 placeholder="例：永利 50/100 打了 6 小时，带 2 万下 3 万 2，晚饭加酒店 1500"
@@ -914,12 +1060,24 @@ export function LogDrawer({
                 <Sparkles size={15} strokeWidth={2} />
                 {aiLoading ? '正在拆解草稿…' : '智能拆解成确认卡'}
               </button>
-              {aiError && (
-                <button type="button" className="btn-secondary" onClick={() => setMode('cash')}>
-                  转为手点录入
-                </button>
-              )}
+              <button type="button" className="btn-secondary" onClick={() => setMode('cash')}>
+                转为手点录入
+              </button>
             </div>
+
+            {(!aiSettings || !aiSettings.apiKey.trim()) && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: 'var(--ink-muted)', padding: '0 2px' }}>
+                <span>未配 AI Key 时使用本地离线速记拆解</span>
+                <button
+                  type="button"
+                  className="text-link-btn"
+                  style={{ color: 'var(--accent)', fontSize: 12 }}
+                  onClick={onNavigateToAiSettings}
+                >
+                  配大模型更聪明 →
+                </button>
+              </div>
+            )}
 
             {aiError && (
               <div className="field-error-text" role="alert">
@@ -930,7 +1088,7 @@ export function LogDrawer({
             {aiDrafts.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-secondary)' }}>
-                  拆解草稿（共 {aiDrafts.length} 条，核对无误后点击底部「确认入账」）
+                  拆解草稿（共 {aiDrafts.length} 条{aiParseSource === 'offline' ? ' · 本地离线拆解' : ''}，核对无误后点击底部「确认入账」）
                 </div>
                 {aiDrafts.map((d) => {
                   const errs = draftErrorsMap.get(d.tempId) ?? [];

@@ -1,4 +1,4 @@
-import { BookOpen, LineChart, Plus, User } from 'lucide-react';
+import { BookOpen, LineChart, Mic, User } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   addCashSession,
@@ -308,8 +308,8 @@ export function App({ database = db, seedDemo = true, fetchImpl }: AppProps) {
           onClick={() => setLogDrawerOpen(true)}
           data-testid="open-log-drawer-btn"
         >
-          <Plus size={17} strokeWidth={2.4} />
-          <span>记一笔</span>
+          <Mic size={17} strokeWidth={2.2} />
+          <span>语音记账</span>
         </button>
       </nav>
 

@@ -115,6 +115,12 @@ function ensurePermissionsAndCleartext() {
       '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application'
     );
   }
+  if (!manifest.includes('android.permission.RECORD_AUDIO')) {
+    manifest = manifest.replace(
+      '<application',
+      '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n\n    <application'
+    );
+  }
   const capCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'capacitor.config.json'), 'utf8'));
   const allowCleartext = Boolean(capCfg?.server?.cleartext);
   if (allowCleartext && !manifest.includes('android:usesCleartextTraffic')) {
