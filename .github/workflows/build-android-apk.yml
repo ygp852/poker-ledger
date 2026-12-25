@@ -1,0 +1,139 @@
+name: Build 老杨盈利榜 Android APKs
+
+on:
+  workflow_dispatch:
+    inputs:
+      live_url:
+        description: '在线自动更新网址（默认指向老杨腾讯云服务器）'
+        required: false
+        default: 'http://124.220.175.49/ledger/'
+  push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'version.json'
+      - 'public/app-icon.jpg'
+      - 'scripts/**'
+      - '.github/workflows/build-android-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build AutoUpdate & Offline APKs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate real PNG Android launcher icons from app-icon.jpg
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'PY'
+          from pathlib import Path
+          from PIL import Image
+
+          src = Image.open("public/app-icon.jpg").convert("RGBA")
+          out_dir = Path("icons-generated")
+          out_dir.mkdir(parents=True, exist_ok=True)
+
+          src.resize((192, 192), Image.Resampling.LANCZOS).save(out_dir / "icon-192.png", "PNG")
+          src.resize((512, 512), Image.Resampling.LANCZOS).save(out_dir / "icon-512.png", "PNG")
+
+          # Adaptive icon foreground with safe-zone padding (~72% inner artwork)
+          canvas = Image.new("RGBA", (512, 512), (244, 245, 242, 255))
+          inner_size = 376
+          inner = src.resize((inner_size, inner_size), Image.Resampling.LANCZOS)
+          offset = (512 - inner_size) // 2
+          canvas.paste(inner, (offset, offset), inner)
+          canvas.save(out_dir / "icon-foreground-512.png", "PNG")
+          print("Generated PNG icons successfully")
+          PY
+
+      - name: Build 1 - LaoYangYingLiBang-AutoUpdate.apk (connects to Tencent Cloud)
+        env:
+          CAP_MODE: live
+          CAP_LIVE_URL: ${{ github.event.inputs.live_url || 'http://124.220.175.49/ledger/' }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          APP_VERSION=$(node -p "require('./version.json').version || '1.0.0'")
+          export ANDROID_VERSION_NAME="$APP_VERSION"
+          VITE_BASE_PATH=/ npm run build
+          node scripts/configure-capacitor.mjs
+          npx cap telemetry off
+          rm -rf android
+          npx cap add android
+          node scripts/apply-android-icons.mjs
+          npx cap sync android
+
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cd ..
+
+          mkdir -p release-apks
+          APK_FILE=$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)
+          cp "$APK_FILE" release-apks/LaoYangYingLiBang-AutoUpdate.apk
+          ls -lh release-apks/LaoYangYingLiBang-AutoUpdate.apk
+
+      - name: Build 2 - LaoYangYingLiBang-Offline.apk (100% standalone offline)
+        env:
+          CAP_MODE: offline
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          APP_VERSION=$(node -p "require('./version.json').version || '1.0.0'")
+          export ANDROID_VERSION_NAME="$APP_VERSION"
+          node scripts/configure-capacitor.mjs
+          rm -rf android
+          npx cap add android
+          node scripts/apply-android-icons.mjs
+          npx cap sync android
+
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cd ..
+
+          APK_FILE=$(ls android/app/build/outputs/apk/debug/*.apk | head -n 1)
+          cp "$APK_FILE" release-apks/LaoYangYingLiBang-Offline.apk
+          ls -lh release-apks/LaoYangYingLiBang-Offline.apk
+
+      - name: Upload APKs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: laoyang-yinglibang-apks
+          path: release-apks/*.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APP_VERSION=$(node -p "require('./version.json').version || '1.0.0'")
+          TAG="apk-v${APP_VERSION}-b${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            release-apks/LaoYangYingLiBang-AutoUpdate.apk \
+            release-apks/LaoYangYingLiBang-Offline.apk \
+            --title "老杨盈利榜 Android 安装包 (${TAG})" \
+            --notes "包含两个版本：\n1. LaoYangYingLiBang-AutoUpdate.apk：直连老杨腾讯云服务器（http://124.220.175.49/ledger/），后续功能更新自动生效。\n2. LaoYangYingLiBang-Offline.apk：100% 内置离线独立版，出国赌场没网也能秒开记账。"

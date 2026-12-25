@@ -1,5 +1,8 @@
 node_modules/
 dist/
+android/
+release-apks/
+icons-generated/
 .DS_Store
 *.log
 !output/tests/visual/*.log

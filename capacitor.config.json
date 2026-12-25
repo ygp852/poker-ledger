@@ -1,0 +1,19 @@
+{
+  "appId": "com.laoyang.pokerledger",
+  "appName": "老杨盈利榜",
+  "webDir": "dist",
+  "backgroundColor": "#f4f5f2",
+  "android": {
+    "backgroundColor": "#f4f5f2",
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "url": "http://124.220.175.49/ledger/",
+    "cleartext": true,
+    "allowNavigation": [
+      "124.220.175.49"
+    ]
+  }
+}
